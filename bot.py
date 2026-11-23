@@ -49,6 +49,12 @@ SCRIM_STATE_FILE = os.path.join(BASE_DIR, "scrim_state.json")
 OWNER_ID = REMINDER_USER_ID
 OWNER_IDS = {OWNER_ID, 259945602018705408}
 EXPLAIN_ALLOWED_IDS = OWNER_IDS | {858298349949550642}
+# special "hora?" replies, by Discord user id (everyone else gets "hora!" / "Hora!")
+HORA_REPLIES = {
+    259945602018705408: "H-hello.. my star.. <@371275541862678528> come here nyeoww!!",
+    606445412169154560: "Grr.. what do you want ace.. no more sipping for you!",
+    858298349949550642: "Nyahoii orix",
+}
 EXPLAIN_MODEL = os.environ.get("EXPLAIN_MODEL", "haiku")
 EXPLAIN_RE = re.compile(r"\bexplain\b", re.IGNORECASE)
 TRIGGER_RE = re.compile(r"\b(explain|answer)\b", re.IGNORECASE)  # the first of the two words picks the mode
@@ -397,8 +403,8 @@ class VCBot(discord.Client):
             # Custom response for Kihaha (ID: 528600966593773588) with a ping to miuveox (ID: 371275541862678528)
             if message.author.id == 528600966593773588:
                 await message.reply(f"{greeting} Kihaha has called you! <@371275541862678528>")
-            elif message.author.id == 259945602018705408:
-                await message.reply("H-hello.. my star.. <@371275541862678528> come here nyeoww!!")
+            elif message.author.id in HORA_REPLIES:
+                await message.reply(HORA_REPLIES[message.author.id])
             else:
                 await message.reply(greeting)
 
