@@ -47,6 +47,7 @@ SCRIM_STATE_FILE = os.path.join(BASE_DIR, "scrim_state.json")
 # and Haiku answers through headless Claude Code on the owner's Claude plan (CLAUDE_CODE_OAUTH_TOKEN from
 # `claude setup-token`). Anyone else gets a polite no.
 OWNER_ID = REMINDER_USER_ID
+OWNER_IDS = {OWNER_ID, 259945602018705408}
 EXPLAIN_MODEL = os.environ.get("EXPLAIN_MODEL", "haiku")
 EXPLAIN_RE = re.compile(r"\bexplain\b", re.IGNORECASE)
 TRIGGER_RE = re.compile(r"\b(explain|answer)\b", re.IGNORECASE)  # the first of the two words picks the mode
@@ -230,7 +231,7 @@ class HeartbeatReminderView(discord.ui.View):
     async def confirm_button(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ):
-        if interaction.user.id != REMINDER_USER_ID:
+        if interaction.user.id not in OWNER_IDS:
             await interaction.response.send_message(
                 "You are not authorized to confirm this reminder.", ephemeral=True
             )
@@ -284,7 +285,7 @@ class VCBot(discord.Client):
         # /scrim (imported here so the backup bot doesn't need Pillow)
         import scrim
 
-        scrim.setup(self, self.tree, OWNER_ID, SCRIM_STATE_FILE)
+        scrim.setup(self, self.tree, OWNER_IDS, SCRIM_STATE_FILE)
         try:
             synced = await self.tree.sync()
             log.info("Synced %d slash command(s)", len(synced))
@@ -405,7 +406,7 @@ class VCBot(discord.Client):
         return any(r.tags is not None and r.tags.bot_id == self.user.id for r in message.role_mentions)
 
     async def explain(self, message: discord.Message):
-        if message.author.id != OWNER_ID:
+        if message.author.id not in OWNER_IDS:
             await message.reply("Sorry, i only serve rara")
             return
 
@@ -449,7 +450,7 @@ class VCBot(discord.Client):
 
     async def answer(self, message: discord.Message):
         """"@Horaya answer" replying to a question answers it; "@Horaya answer <question>" answers the typed one."""
-        if message.author.id != OWNER_ID:
+        if message.author.id not in OWNER_IDS:
             await message.reply("Sorry, i only serve rara")
             return
 

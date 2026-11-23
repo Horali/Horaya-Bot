@@ -167,9 +167,9 @@ class LobbyView(discord.ui.View):
 
 
 class ScrimManager:
-    def __init__(self, client: discord.Client, owner_id: int, state_file: str):
+    def __init__(self, client: discord.Client, owner_ids: int | set[int], state_file: str):
         self.client = client
-        self.owner_id = owner_id
+        self.owner_ids = {owner_ids} if isinstance(owner_ids, int) else set(owner_ids)
         self.state_file = state_file
         self.scrims: dict[int, Scrim] = {}
         self.view = LobbyView(self)
@@ -197,7 +197,7 @@ class ScrimManager:
 
     # --- helpers ---
     async def owner_only(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id == self.owner_id:
+        if interaction.user.id in self.owner_ids:
             return True
         await interaction.response.send_message(NO, ephemeral=True)
         return False
@@ -502,8 +502,8 @@ class ScrimManager:
                    allowed_mentions=discord.AllowedMentions(users=picked, roles=False, everyone=False))
 
 
-def setup(client: discord.Client, tree: app_commands.CommandTree, owner_id: int, state_file: str) -> ScrimManager:
-    manager = ScrimManager(client, owner_id, state_file)
+def setup(client: discord.Client, tree: app_commands.CommandTree, owner_ids: int | set[int], state_file: str) -> ScrimManager:
+    manager = ScrimManager(client, owner_ids, state_file)
     client.add_view(manager.view)
     group = app_commands.Group(name="scrim", description="Fun scrim team draw", guild_only=True)
 
