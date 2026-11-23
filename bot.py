@@ -48,6 +48,7 @@ SCRIM_STATE_FILE = os.path.join(BASE_DIR, "scrim_state.json")
 # `claude setup-token`). Anyone else gets a polite no.
 OWNER_ID = REMINDER_USER_ID
 OWNER_IDS = {OWNER_ID, 259945602018705408}
+EXPLAIN_ALLOWED_IDS = OWNER_IDS | {858298349949550642}
 EXPLAIN_MODEL = os.environ.get("EXPLAIN_MODEL", "haiku")
 EXPLAIN_RE = re.compile(r"\bexplain\b", re.IGNORECASE)
 TRIGGER_RE = re.compile(r"\b(explain|answer)\b", re.IGNORECASE)  # the first of the two words picks the mode
@@ -396,6 +397,8 @@ class VCBot(discord.Client):
             # Custom response for Kihaha (ID: 528600966593773588) with a ping to miuveox (ID: 371275541862678528)
             if message.author.id == 528600966593773588:
                 await message.reply(f"{greeting} Kihaha has called you! <@371275541862678528>")
+            elif message.author.id == 259945602018705408:
+                await message.reply("H-hello.. my star.. <@371275541862678528> come here nyeoww!!")
             else:
                 await message.reply(greeting)
 
@@ -406,7 +409,7 @@ class VCBot(discord.Client):
         return any(r.tags is not None and r.tags.bot_id == self.user.id for r in message.role_mentions)
 
     async def explain(self, message: discord.Message):
-        if message.author.id not in OWNER_IDS:
+        if message.author.id not in EXPLAIN_ALLOWED_IDS:
             await message.reply("Sorry, i only serve rara")
             return
 
@@ -450,7 +453,7 @@ class VCBot(discord.Client):
 
     async def answer(self, message: discord.Message):
         """"@Horaya answer" replying to a question answers it; "@Horaya answer <question>" answers the typed one."""
-        if message.author.id not in OWNER_IDS:
+        if message.author.id not in EXPLAIN_ALLOWED_IDS:
             await message.reply("Sorry, i only serve rara")
             return
 
