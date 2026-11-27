@@ -132,3 +132,7 @@ spin) and the explain feature (one Claude Code process per answer).
 - If using Git auto-update, point **Git Repo Address** to `https://github.com/Horali/Horaya-Bot`.
 - Place your `.env` file in the server root via the panel File Manager.
 - Make sure the assigned server port matches (the bot detects `SERVER_PORT` on its own).
+- **Wispbyte auto update:** the main bot's startup command starts with a block that turns an uploaded folder into
+  a git checkout in place (`git init`, fetch `main`, `reset --hard`). Files that are not in the repo, like `.env`
+  and the state files, stay. After that, Auto Update runs `git pull` on every start, so **push, then Restart**.
+  Wispbyte's own Clone button works only on an empty server, so do not use it.
