@@ -36,6 +36,14 @@ A second copy, **Horaya 2**, runs on another host as a backup so the voice chann
 - Anyone else gets "Sorry, i only serve rara".
 - Answers come from Claude Haiku through headless Claude Code on the owner's Claude plan, with no tools enabled.
 
+### my_star activity toggle (owner only)
+- `/mystar on` or `/mystar off` shows or hides the "Playing with my_star" card on the owner's profile.
+  `/mystar` alone shows the current state. The default is off, and the state is saved in `mystar_state.json`.
+- The card itself comes from the owner's PC (the `my-star-activity` repo). That program asks `GET /mystar` every
+  15 seconds with the `X-Mystar-Key` header.
+- Set `MYSTAR_SECRET` in the host's `.env` (main bot only) to the same value as on the PC. Without it, `/mystar`
+  returns 404.
+
 ### Chat trigger
 - Listens in one text channel for `hora?` / `Hora?`, keeps the capitalization, and supports custom user pings.
 
