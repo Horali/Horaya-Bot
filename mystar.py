@@ -18,21 +18,23 @@ log = logging.getLogger("vcbot.mystar")
 SECRET = os.environ.get("MYSTAR_SECRET", "").strip()
 
 
-def _load(state_file: str) -> bool:
+def _load(state_file: str) -> dict:
+    """{"on": bool, "rev": int}. rev goes up on every /mystar on, so the PC sends the card again."""
     try:
         with open(state_file, "r", encoding="utf-8") as f:
-            return bool(json.load(f).get("on", False))
+            data = json.load(f)
+        return {"on": bool(data.get("on", False)), "rev": int(data.get("rev", 0))}
     except FileNotFoundError:
-        return False
+        pass
     except Exception:
         log.exception("Failed to load mystar state")
-        return False
+    return {"on": False, "rev": 0}
 
 
-def _save(state_file: str, on: bool) -> None:
+def _save(state_file: str, state: dict) -> None:
     tmp_file = f"{state_file}.tmp"
     with open(tmp_file, "w", encoding="utf-8") as f:
-        json.dump({"on": on}, f)
+        json.dump(state, f)
     os.replace(tmp_file, state_file)
 
 
@@ -44,7 +46,7 @@ def register_web(app: Flask, state_file: str) -> None:
         key = request.headers.get("X-Mystar-Key", "")
         if not SECRET or not hmac.compare_digest(key, SECRET):
             return jsonify(error="not found"), 404
-        return jsonify(on=_load(state_file))
+        return jsonify(**_load(state_file))
 
 
 def setup(tree: app_commands.CommandTree, owner_id: int, state_file: str) -> None:
@@ -57,12 +59,13 @@ def setup(tree: app_commands.CommandTree, owner_id: int, state_file: str) -> Non
             await interaction.response.send_message("Sorry, i only serve rara", ephemeral=True)
             return
         if state is None:
-            now = "on" if _load(state_file) else "off"
+            now = "on" if _load(state_file)["on"] else "off"
             await interaction.response.send_message(f"my_star activity is **{now}**.", ephemeral=True)
             return
+        current = _load(state_file)
         on = state.value == "on"
         try:
-            _save(state_file, on)
+            _save(state_file, {"on": on, "rev": current["rev"] + (1 if on else 0)})
         except Exception:
             log.exception("Failed to save mystar state")
             await interaction.response.send_message("Couldn't save that. Try again.", ephemeral=True)
@@ -70,6 +73,6 @@ def setup(tree: app_commands.CommandTree, owner_id: int, state_file: str) -> Non
         log.info("mystar turned %s", state.value)
         extra = "" if SECRET else " (MYSTAR_SECRET is not set, so your PC can't see this yet)"
         await interaction.response.send_message(
-            f"my_star activity is now **{state.value}**. Your PC picks it up in about 15 seconds.{extra}",
+            f"my_star activity is now **{state.value}**. Your PC picks it up in about 15 seconds. (Run `/mystar on` again to re-send the card.){extra}",
             ephemeral=True,
         )
