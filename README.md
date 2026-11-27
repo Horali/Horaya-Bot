@@ -38,7 +38,9 @@ A second copy, **Horaya 2**, runs on another host as a backup so the voice chann
 
 ### my_star activity toggle (owner only)
 - `/mystar on` or `/mystar off` shows or hides the "Playing with my_star" card on the owner's profile.
-  `/mystar` alone shows the current state. The default is off, and the state is saved in `mystar_state.json`.
+  `/mystar on` again re-sends the card. `/mystar status <text>` changes the line under the name (empty = the PC's
+  default line). `/mystar show` shows the current state. The default is off, and the state is saved in
+  `mystar_state.json`.
 - The card itself comes from the owner's PC (the `my-star-activity` repo). That program asks `GET /mystar` every
   15 seconds with the `X-Mystar-Key` header.
 - Set `MYSTAR_SECRET` in the host's `.env` (main bot only) to the same value as on the PC. Without it, `/mystar`
