@@ -1,6 +1,6 @@
 """/mystar: the owner controls the "with my_star" Discord activity.
 
-/mystar on, /mystar off, /mystar status <text> (empty = default line), /mystar show.
+/mystar [power:on|off] [status:<text>] [reset_status:True]. All optional; no options shows the state.
 
 The activity itself runs on the owner's PC (the my-star-activity repo), because a bot cannot set a user's activity.
 That program asks GET /mystar every 15 seconds, with the MYSTAR_SECRET key in the X-Mystar-Key header, and
@@ -58,55 +58,49 @@ def register_web(app: Flask, state_file: str) -> None:
 
 
 def setup(tree: app_commands.CommandTree, owner_id: int, state_file: str) -> None:
-    group = app_commands.Group(name="mystar", description="The 'with my_star' activity on your profile")
+    """One /mystar command. Every option is optional, so any mix works. With no options it shows the state."""
     note = "" if SECRET else " (MYSTAR_SECRET is not set, so your PC can't see this yet)"
 
-    async def owner_only(interaction: discord.Interaction) -> bool:
+    @tree.command(name="mystar", description="Show, hide or change the 'with my_star' activity on your profile")
+    @app_commands.describe(
+        power="on shows the card (on again re-sends it), off hides it",
+        status=f"New line under my_star's name, 2 to {STATUS_MAX} characters",
+        reset_status="True puts the line back to the default",
+    )
+    @app_commands.choices(power=[app_commands.Choice(name="on", value="on"),
+                                 app_commands.Choice(name="off", value="off")])
+    async def mystar(interaction: discord.Interaction,
+                     power: app_commands.Choice[str] | None = None,
+                     status: app_commands.Range[str, 2, STATUS_MAX] | None = None,  # Discord needs 2+ characters
+                     reset_status: bool | None = None):
         if interaction.user.id != owner_id:
             await interaction.response.send_message("Sorry, i only serve rara", ephemeral=True)
-            return False
-        return True
-
-    async def update(interaction: discord.Interaction, message: str, **changes) -> None:
+            return
         state = _load(state_file)
-        state.update(changes)
+        changed = []
+        if power is not None:
+            state["on"] = power.value == "on"
+            if state["on"]:
+                state["rev"] += 1
+            changed.append(f"card **{power.value}**")
+        if reset_status:
+            state["status"] = ""
+            changed.append("status back to the default")
+        elif status is not None and status.strip():
+            state["status"] = status.strip()
+            changed.append(f"status: **{discord.utils.escape_markdown(state['status'])}**")
+
+        if not changed:
+            status_text = discord.utils.escape_markdown(state["status"]) if state["status"] else "(default)"
+            await interaction.response.send_message(
+                f"my_star activity is **{'on' if state['on'] else 'off'}**. Status: {status_text}", ephemeral=True)
+            return
         try:
             _save(state_file, state)
         except Exception:
             log.exception("Failed to save mystar state")
             await interaction.response.send_message("Couldn't save that. Try again.", ephemeral=True)
             return
-        log.info("mystar changed: %s", ", ".join(changes))
-        await interaction.response.send_message(f"{message} Your PC picks it up in about 15 seconds.{note}",
-                                                ephemeral=True)
-
-    @group.command(name="on", description="Show the card (run it again to re-send the card)")
-    async def on(interaction: discord.Interaction):
-        if await owner_only(interaction):
-            await update(interaction, "my_star activity is now **on**.", on=True, rev=_load(state_file)["rev"] + 1)
-
-    @group.command(name="off", description="Hide the card")
-    async def off(interaction: discord.Interaction):
-        if await owner_only(interaction):
-            await update(interaction, "my_star activity is now **off**.", on=False)
-
-    @group.command(name="status", description="Change the line under my_star's name (leave empty for the default)")
-    @app_commands.describe(text=f"The new line, up to {STATUS_MAX} characters")
-    async def status(interaction: discord.Interaction,
-                     text: app_commands.Range[str, 2, STATUS_MAX] | None = None):  # Discord needs 2+ characters
-        if not await owner_only(interaction):
-            return
-        text = (text or "").strip()
-        message = f"Status is now: **{discord.utils.escape_markdown(text)}**" if text else "Status is back to the default."
-        await update(interaction, message, status=text)
-
-    @group.command(name="show", description="See if the card is on, and its status")
-    async def show(interaction: discord.Interaction):
-        if not await owner_only(interaction):
-            return
-        state = _load(state_file)
-        status_text = discord.utils.escape_markdown(state["status"]) if state["status"] else "(default)"
+        log.info("mystar changed: %s", "; ".join(changed))
         await interaction.response.send_message(
-            f"my_star activity is **{'on' if state['on'] else 'off'}**. Status: {status_text}", ephemeral=True)
-
-    tree.add_command(group)
+            f"Done: {', '.join(changed)}. Your PC picks it up in about 15 seconds.{note}", ephemeral=True)
