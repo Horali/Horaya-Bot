@@ -33,3 +33,7 @@ mystar_state.json
 *.tmp
 node_modules/
 *.exe
+
+# Activity Controller sync state
+activity_state.json
+.pytest_cache/

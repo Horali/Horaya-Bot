@@ -46,6 +46,21 @@ A second copy, **Horaya 2**, runs on another host as a backup so the voice chann
 - Set `MYSTAR_SECRET` in the host's `.env` (main bot only) to the same value as on the PC. Without it, `/mystar`
   returns 404.
 
+- `POST /mystar` with the same key and `{"on": true|false}` is the "set" call. The Activity Controller uses it, so
+  its My Star switch and `/mystar` are one switch.
+
+### Activity Controller from the phone (owner only)
+- The Activity Controller on the owner's PC (the `discord-activity-controller` repo) picks which activity card shows.
+  Every 15 seconds it sends its list to `POST /activity/sync` with the `X-Activity-Key` header and collects the
+  changes that wait for it.
+- `/activity` with no options shows the list, the status of each row and what shows now.
+- `/activity source:<name>` with `power:on|off`, `pin:1h|off` or `move:top|up|down` changes the list. The PC applies
+  it in about 15 seconds. `source` has autocomplete from the last list.
+- When the PC is off, `/activity` says "the controller is offline", shows the last list and changes nothing.
+  My Star `power` is the exception: it sets the `/mystar` state at once.
+- Set `ACTIVITY_SECRET` in the host's `.env` (main bot only) to the same value as in the controller's `horaya.json`.
+  Without it, `/activity/sync` returns 404.
+
 ### Chat trigger
 - Listens in one text channel for `hora?` / `Hora?`, keeps the capitalization, and supports custom user pings.
 
