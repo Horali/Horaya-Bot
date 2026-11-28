@@ -111,10 +111,13 @@ def index():
 
 
 MYSTAR_STATE_FILE = os.path.join(BASE_DIR, "mystar_state.json")
+ACTIVITY_STATE_FILE = os.path.join(BASE_DIR, "activity_state.json")
 if EXTRAS_ENABLED:
+    import activity
     import mystar
 
     mystar.register_web(app, MYSTAR_STATE_FILE)
+    activity.register_web(app, ACTIVITY_STATE_FILE, MYSTAR_STATE_FILE)
 
 
 def run_web():
@@ -307,6 +310,7 @@ class VCBot(discord.Client):
 
         scrim.setup(self, self.tree, OWNER_IDS, SCRIM_STATE_FILE)
         mystar.setup(self.tree, OWNER_ID, MYSTAR_STATE_FILE)
+        activity.setup(self.tree, OWNER_ID, ACTIVITY_STATE_FILE, MYSTAR_STATE_FILE)
         try:
             synced = await self.tree.sync()
             log.info("Synced %d slash command(s)", len(synced))
