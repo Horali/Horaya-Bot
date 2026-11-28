@@ -36,4 +36,5 @@ node_modules/
 
 # Activity Controller sync state
 activity_state.json
+horali_state.json
 .pytest_cache/
