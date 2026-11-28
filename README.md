@@ -49,6 +49,15 @@ A second copy, **Horaya 2**, runs on another host as a backup so the voice chann
 - `POST /mystar` with the same key and `{"on": true|false}` is the "set" call. The Activity Controller uses it, so
   its My Star switch and `/mystar` are one switch.
 
+### Horali activity for friends (allow-list)
+- `/horali` has the same options as `/mystar`. Each friend has their own state in `horali_state.json`.
+- Only Discord IDs in `HORALI_USERS` (host `.env`, comma list) can use it. Others get "Sorry, i only serve rara".
+- The card comes from `Horali.exe` on the friend's PC (the `my-star-activity` repo, `horali/` folder). It asks
+  `GET /horali/<user_id>` every 15 seconds with the `X-Horali-Key` header. The answer holds the state and Horali's
+  profile (name and avatar). Horaya reads the profile with its own bot token and keeps it for 10 minutes.
+- Host `.env` (main bot only): `HORALI_KEY` (same value as in the `.exe`; not a real secret), `HORALI_USERS`, and
+  `HORALI_DEFAULT_STATUS` (the line when a friend has not set one). Without `HORALI_KEY`, the route returns 404.
+
 ### Activity Controller from the phone (owner only)
 - The Activity Controller on the owner's PC (the `discord-activity-controller` repo) picks which activity card shows.
   Every 15 seconds it sends its list to `POST /activity/sync` with the `X-Activity-Key` header and collects the
