@@ -1,11 +1,11 @@
 # Handoff: Horaya Bot
 
 Discord bot for one server (discord.py, Flask). Read `README.md` for features and hosting.
-Runs on Wispbyte. Auto Update pulls `main` on every start: push, then Restart. Ask the owner before a deploy.
+Runs on Wispbyte (server `horaya-backup` is the main bot). Auto Update pulls `main` on every start: push, then Restart. Ask the owner before a deploy.
 
 ## Active tasks
 
-- Activity Controller phone control (Phase 5): task file `handoffs/phase5-phone-control.md` in `C:\Users\child\PROJECTS\DiscordActivityController`
+- (none)
 
 ## Key facts
 
