@@ -5,14 +5,14 @@ Runs on Wispbyte (server `horaya-backup` is the main bot). Auto Update pulls `ma
 
 ## Active tasks
 
-- (none)
+- Horali friend app (`/horali`): task file in `../MyStarActivity/handoffs/horali-friend-app.md`
 
 ## Key facts
 
 - `BOT_ROLE=main` runs everything; `backup` is voice only.
 - Owner-only commands check `OWNER_ID`. Others get "Sorry, i only serve rara".
 - The Flask keep-alive server also serves `/mystar` (My Star PC program) and `/activity/sync` (Activity Controller).
-- Secrets live only in the host `.env`: `MYSTAR_SECRET`, `ACTIVITY_SECRET`.
+- Secrets live only in the host `.env`: `MYSTAR_SECRET`, `ACTIVITY_SECRET`. `/horali` reads `HORALI_KEY`, `HORALI_USERS`, `HORALI_DEFAULT_STATUS`.
 - Tests: `python -m pytest -q tests`.
 
 ## Where to look
