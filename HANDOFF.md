@@ -5,7 +5,6 @@ Runs on Wispbyte (server `horaya-backup` is the main bot). Auto Update pulls `ma
 
 ## Active tasks
 
-- Horali friend app (`/horali`): task file in `../MyStarActivity/handoffs/horali-friend-app.md`
 
 ## Key facts
 
