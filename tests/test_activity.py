@@ -102,3 +102,29 @@ def test_unknown_source(env):
 def test_clean_list_limits_fields():
     lst = activity.clean_list({"rows": [{"id": "x" * 100, "status": "weird", "pinnedUntil": True}, "junk"]}, now=5)
     assert lst["rows"] == [{"id": "x" * 64, "name": "x" * 64, "status": "offline", "enabled": True, "pinned_until": None}]
+
+
+def test_window_open_queues_an_app_change(env):
+    c, files = env
+    c.post("/activity/sync", json={"rows": ROWS}, headers=H)
+    out = activity._run(files.state, files.mystar, None, None, None, None, choice("open"))
+    assert "opens on your PC" in out
+    changes = c.post("/activity/sync", json={"rows": ROWS}, headers=H).get_json()["changes"]
+    assert [(ch["source"], ch["action"], ch["value"]) for ch in changes] == [("_app", "window", "open")]
+
+
+def test_window_close_when_offline_queues_nothing(env, monkeypatch):
+    c, files = env
+    c.post("/activity/sync", json={"rows": ROWS}, headers=H)
+    monkeypatch.setattr(activity, "_now", lambda: 10**13)
+    out = activity._run(files.state, files.mystar, None, None, None, None, choice("close"))
+    assert "offline" in out
+    assert activity.load(files.state)["queue"] == []
+
+
+def test_window_with_a_row_change_does_both(env):
+    c, files = env
+    c.post("/activity/sync", json={"rows": ROWS}, headers=H)
+    out = activity._run(files.state, files.mystar, "mlbb", choice("off"), None, None, choice("open"))
+    assert "opens on your PC" in out and "power **off**" in out
+    assert [ch["action"] for ch in activity.load(files.state)["queue"]] == ["window", "power"]

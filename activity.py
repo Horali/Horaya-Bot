@@ -5,6 +5,7 @@ list to POST /activity/sync (ACTIVITY_SECRET in the X-Activity-Key header) and c
 here. So a change from /activity takes up to 15 seconds. Without ACTIVITY_SECRET the web link is off.
 
 /activity [source:<name>] [power:on|off] [pin:1h|off] [move:top|up|down]. No options shows the list.
+/activity window:open|close opens the controller window on the PC or sends it back to the tray (no source needed).
 My Star power goes straight to the /mystar state (the same switch), so it works when the PC is off too.
 """
 import hmac
@@ -35,7 +36,9 @@ STATUS_TEXT = {
     "off": "off",
     "ownoff": "own switch off",
 }
-ACTIONS = {"power": {"on", "off"}, "pin": {"1h", "off"}, "move": {"top", "up", "down"}}
+ACTIONS = {"power": {"on", "off"}, "pin": {"1h", "off"}, "move": {"top", "up", "down"},
+           "window": {"open", "close"}}
+APP_SOURCE = "_app"  # the source of a change for the controller itself, not for a row
 
 _lock = threading.Lock()
 
@@ -202,18 +205,21 @@ def setup(tree: app_commands.CommandTree, owner_id: int, state_file: str, mystar
         power="on lets the source show, off stops it",
         pin="1h makes the source win for 1 hour, off removes the pin",
         move="Move the row in the priority list",
+        window="open shows the controller window on the PC, close sends it back to the tray",
     )
     @app_commands.choices(
         power=[app_commands.Choice(name="on", value="on"), app_commands.Choice(name="off", value="off")],
         pin=[app_commands.Choice(name="1h", value="1h"), app_commands.Choice(name="off", value="off")],
         move=[app_commands.Choice(name="top", value="top"), app_commands.Choice(name="up", value="up"),
               app_commands.Choice(name="down", value="down")],
+        window=[app_commands.Choice(name="open", value="open"), app_commands.Choice(name="close", value="close")],
     )
     async def activity(interaction: discord.Interaction,
                        source: str | None = None,
                        power: app_commands.Choice[str] | None = None,
                        pin: app_commands.Choice[str] | None = None,
-                       move: app_commands.Choice[str] | None = None):
+                       move: app_commands.Choice[str] | None = None,
+                       window: app_commands.Choice[str] | None = None):
         if interaction.user.id != owner_id:
             await interaction.response.send_message("Sorry, i only serve rara", ephemeral=True)
             return
@@ -221,7 +227,7 @@ def setup(tree: app_commands.CommandTree, owner_id: int, state_file: str, mystar
             await interaction.response.send_message(
                 "The controller link is off (ACTIVITY_SECRET is not set on the bot).", ephemeral=True)
             return
-        await interaction.response.send_message(_run(state_file, mystar_file, source, power, pin, move),
+        await interaction.response.send_message(_run(state_file, mystar_file, source, power, pin, move, window),
                                                 ephemeral=True)
 
     @activity.autocomplete("source")
@@ -232,9 +238,41 @@ def setup(tree: app_commands.CommandTree, owner_id: int, state_file: str, mystar
                 for r in rows if cur in r["name"].lower() or cur in r["id"].lower()][:25]
 
 
-def _run(state_file: str, mystar_file: str, source, power, pin, move) -> str:
+def _queue(state_file: str, changes: list, now: int) -> bool:
+    """Queue (source, action, value) changes. False when the save failed."""
+    with _lock:
+        state = load(state_file)
+        for sid, action, value in changes:
+            queue_change(state, sid, action, value, now)
+        try:
+            save(state_file, state)
+        except Exception:
+            log.exception("Failed to save activity state")
+            return False
+    return True
+
+
+def _run_window(state_file: str, value: str, now: int) -> str:
+    with _lock:
+        state = load(state_file)
+    if not is_online(state, now):
+        return "**The controller is offline**, so I can't reach the window. Start it on the PC."
+    if not _queue(state_file, [(APP_SOURCE, "window", value)], now):
+        return "Couldn't save that. Try again."
+    log.info("activity: queued window %s", value)
+    if value == "open":
+        return "The controller window opens on your PC in about 15 seconds."
+    return "The controller window goes back to the tray in about 15 seconds. The cards keep working."
+
+
+def _run(state_file: str, mystar_file: str, source, power, pin, move, window=None) -> str:
     wanted = [(a, c.value) for a, c in (("power", power), ("pin", pin), ("move", move)) if c is not None]
     now = _now()
+    if window is not None:
+        out = _run_window(state_file, window.value, now)
+        if not wanted:
+            return out
+        return out + "\n" + _run(state_file, mystar_file, source, power, pin, move)
     with _lock:
         state = load(state_file)
     if not wanted:
@@ -261,15 +299,8 @@ def _run(state_file: str, mystar_file: str, source, power, pin, move) -> str:
         head = f"Done: {', '.join(done)}.\n" if done else ""
         return head + "**The controller is offline.** Nothing else changed. Last list:\n" + format_list(state, now)
     if wanted:
-        with _lock:
-            state = load(state_file)
-            for action, value in wanted:
-                queue_change(state, sid, action, value, now)
-            try:
-                save(state_file, state)
-            except Exception:
-                log.exception("Failed to save activity state")
-                return "Couldn't save that. Try again."
+        if not _queue(state_file, [(sid, a, v) for a, v in wanted], now):
+            return "Couldn't save that. Try again."
         done += [f"{a} **{v}**" for a, v in wanted]
         log.info("activity: queued %s for %s", wanted, sid)
     tail = "Your PC applies it in about 15 seconds." if online else "Your PC picks it up when it is back."
