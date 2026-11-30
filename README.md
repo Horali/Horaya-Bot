@@ -65,6 +65,8 @@ A second copy, **Horaya 2**, runs on another host as a backup so the voice chann
 - `/activity` with no options shows the list, the status of each row and what shows now.
 - `/activity source:<name>` with `power:on|off`, `pin:1h|off` or `move:top|up|down` changes the list. The PC applies
   it in about 15 seconds. `source` has autocomplete from the last list.
+- `/activity window:open` opens the controller window on the PC. `window:close` sends it back to the tray
+  (the app keeps running, so the cards keep working).
 - When the PC is off, `/activity` says "the controller is offline", shows the last list and changes nothing.
   My Star `power` is the exception: it sets the `/mystar` state at once.
 - Set `ACTIVITY_SECRET` in the host's `.env` (main bot only) to the same value as in the controller's `horaya.json`.
