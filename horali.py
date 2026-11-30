@@ -92,7 +92,7 @@ class ProfileCache:
         self.token = token
         self.fetch = fetch or self._fetch
         self.lock = threading.Lock()
-        self.profile = {"displayName": "miuveox", "username": "Horali", "avatar": avatar_url(HORALI_ID, None)}
+        self.profile = {"displayName": "miuveox", "username": "miuveox", "avatar": avatar_url(HORALI_ID, None)}
         self.until = 0.0
 
     def _fetch(self) -> dict:
@@ -110,12 +110,11 @@ class ProfileCache:
             self.until = time.monotonic() + PROFILE_TTL
             try:
                 user = self.fetch()
-                # The two names are swapped on purpose. Horali.exe puts "displayName" on the name line and
-                # "username" in the button, and the card must read "miuveox" / "View Horali's profile".
-                # A swap here changes the card without a new exe.
+                # Horali.exe puts "displayName" on the name line and "username" in the button. Both get the
+                # username on purpose, so the card reads "miuveox" / "View miuveox's profile" (no new exe).
                 self.profile = {
                     "displayName": user["username"],
-                    "username": user.get("global_name") or user["username"],
+                    "username": user["username"],
                     "avatar": avatar_url(HORALI_ID, user.get("avatar")),
                 }
             except Exception:
