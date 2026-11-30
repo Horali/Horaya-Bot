@@ -34,7 +34,7 @@ def test_get_needs_the_key_and_an_allowed_user(env):
     data = res.get_json()
     assert data["on"] is False and data["rev"] == 0 and data["status"] == "Default line"
     assert data["profile"] == {
-        "displayName": "horali_u", "username": "horali_u",
+        "displayName": "horali_u", "username": "Horali G",
         "avatar": f"https://cdn.discordapp.com/avatars/{horali.HORALI_ID}/a_abc.gif?size=512",
     }
 
@@ -58,7 +58,7 @@ def test_profile_error_keeps_the_fallback():
         raise OSError("down")
 
     p = horali.ProfileCache("tok", boom).get()
-    assert p["username"] == "miuveox" and p["avatar"].startswith("https://cdn.discordapp.com/embed/avatars/")
+    assert p["username"] == "Horali" and p["avatar"].startswith("https://cdn.discordapp.com/embed/avatars/")
 
 
 def test_command_refuses_strangers(env):
