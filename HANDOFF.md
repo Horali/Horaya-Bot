@@ -5,7 +5,6 @@ Runs on Wispbyte (server `horaya-backup` is the main bot). Auto Update pulls `ma
 
 ## Active tasks
 
-- Quick moderation deploy (`horaya timeout` / `untimeout`): `handoffs/quick-moderation.md`
 
 ## Key facts
 
