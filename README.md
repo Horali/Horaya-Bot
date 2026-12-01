@@ -72,6 +72,16 @@ A second copy, **Horaya 2**, runs on another host as a backup so the voice chann
 - Set `ACTIVITY_SECRET` in the host's `.env` (main bot only) to the same value as in the controller's `horaya.json`.
   Without it, `/activity/sync` returns 404.
 
+### Quick moderation (owners only)
+- Type `horaya timeout <name> <time> [reason]` (or `horaya mute ...`) in any readable channel to time out a member.
+  Time values support `s`, `m`, `h`, `d`, and `w`, plus combined times like `1h30m` or `1h 30m` (up to Discord's 28-day limit).
+- Type `horaya untimeout <name> [reason]` (or `horaya unmute ...`) to remove a timeout without a time value.
+- Reply to a member's message with `horaya timeout 10m [reason]` or `horaya untimeout [reason]` to skip typing their name.
+- Searches every member's server nickname, main profile name, and username (ignoring case, accents, and fancy fonts).
+  When a partial name matches uniquely, Horaya acts at once; on ties or close typos, she shows 1-click buttons.
+- Only `OWNER_IDS` (Hora and Lumi) can run it; anyone else gets "Sorry, i only serve rara".
+  Discord still blocks timeouts on the server owner, admins, or anyone whose top role is at or above Horaya's top role.
+
 ### Chat trigger
 - Listens in one text channel for `hora?` / `Hora?`, keeps the capitalization, and supports custom user pings.
 
@@ -90,9 +100,9 @@ A second copy, **Horaya 2**, runs on another host as a backup so the voice chann
 
 The same code runs both bots. `BOT_ROLE` picks the mode:
 
-| `BOT_ROLE` | What runs | Needed env vars | Message Content Intent |
+| `BOT_ROLE` | What runs | Needed env vars | Privileged Intents |
 |---|---|---|---|
-| `main` (default) | everything above | `DISCORD_TOKEN`, `VOICE_CHANNEL_ID`, `CHAT_CHANNEL_ID` | required |
+| `main` (default) | everything above | `DISCORD_TOKEN`, `VOICE_CHANNEL_ID`, `CHAT_CHANNEL_ID` | Message Content + Server Members |
 | `backup` | voice presence only | `DISCORD_TOKEN`, `VOICE_CHANNEL_ID` | not needed |
 
 Run the `backup` bot as a separate Discord application on a different host. If the main bot drops for a few
@@ -146,7 +156,8 @@ spin) and the explain feature (one Claude Code process per answer).
 
 4. **Discord Developer Portal settings:**
    - Under your bot application → **Bot** → **Privileged Gateway Intents**, enable **Message Content Intent**
-     (needed for `hora?` and `explain`, `main` role only).
+     (for `hora?`, `explain`, and quick moderation) and **Server Members Intent** (for quick moderation name lookup),
+     both `main` role only.
    - Invite the bot with the `bot` scope. It includes slash commands, so `/scrim` shows up after the first start.
 
 5. **Run the bot:**
