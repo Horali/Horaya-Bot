@@ -116,6 +116,7 @@ HORALI_STATE_FILE = os.path.join(BASE_DIR, "horali_state.json")
 if EXTRAS_ENABLED:
     import activity
     import horali
+    import moderation
     import mystar
 
     mystar.register_web(app, MYSTAR_STATE_FILE)
@@ -296,6 +297,7 @@ class VCBot(discord.Client):
         intents.guilds = True
         intents.voice_states = True
         intents.message_content = EXTRAS_ENABLED  # privileged, only the main bot needs it
+        intents.members = EXTRAS_ENABLED  # privileged, only the main bot needs it (quick moderation name lookup)
         super().__init__(intents=intents)
         self.tree = discord.app_commands.CommandTree(self)
         self.lock = asyncio.Lock()
@@ -406,6 +408,8 @@ class VCBot(discord.Client):
             return
         # Ignore messages from bots (including itself)
         if message.author.bot:
+            return
+        if await moderation.handle_message(self, message, OWNER_IDS):
             return
         # "@Horaya explain" / "@Horaya answer" work in any channel she can read, not only the chat channel
         trigger = TRIGGER_RE.search(re.sub(r"<@[!&]?\d+>", "", message.content))
